@@ -1,0 +1,13 @@
+CREATE SCHEMA engine;
+CREATE TABLE engine.schema_version (version integer PRIMARY KEY, name text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON SCHEMA dbos, engine FROM PUBLIC;
+GRANT USAGE ON SCHEMA dbos, engine TO engine_runtime, engine_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA dbos TO engine_runtime;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA dbos TO engine_runtime;
+GRANT SELECT ON engine.schema_version TO engine_runtime;
+GRANT SELECT ON ALL TABLES IN SCHEMA dbos, engine TO engine_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA dbos, engine TO engine_backup;
+ALTER DEFAULT PRIVILEGES FOR ROLE engine_migrate IN SCHEMA dbos GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO engine_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE engine_migrate IN SCHEMA dbos GRANT USAGE, SELECT ON SEQUENCES TO engine_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE engine_migrate IN SCHEMA dbos, engine GRANT SELECT ON TABLES TO engine_backup;
+ALTER DEFAULT PRIVILEGES FOR ROLE engine_migrate IN SCHEMA dbos, engine GRANT SELECT ON SEQUENCES TO engine_backup;
