@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DBOS } from '@dbos-inc/dbos-sdk';
 import { startEngine } from '../../src/engine/start.ts';
 import { startPostgres, type Database, type Server } from './postgres.ts';
 
 const cli = fileURLToPath(new URL('../../src/cli/migrate.ts', import.meta.url));
+const migrations = fileURLToPath(new URL('../../migrations/', import.meta.url));
+const defaultRows = readdirSync(migrations).filter(name => /^\d{4}_.+\.sql$/.test(name)).sort().map(name => [Number(name.slice(0, 4)), name]);
+const defaultVersion = defaultRows.at(-1)![0];
 let server: Server;
 before(async () => { server = await startPostgres(); });
 after(async () => { await server?.close(); });
@@ -37,7 +41,7 @@ test('first launch and second launch run a workflow without schema change', asyn
     const handle = await DBOS.startWorkflow(workflow)('b');
     assert.equal(await handle.getResult(), 'step:b');
   } finally { await DBOS.shutdown(); }
-  assert.deepEqual(await query(db, 'SELECT version FROM engine.schema_version'), [{ version: 1 }]);
+  assert.deepEqual(await query(db, 'SELECT version FROM engine.schema_version ORDER BY version'), defaultRows.map(row => ({ version: row[0] })));
   assert.deepEqual(await query(db, "SELECT schemaname, tablename, tableowner FROM pg_tables WHERE schemaname IN ('dbos', 'engine') ORDER BY schemaname, tablename"), tables);
 });
 
@@ -59,15 +63,15 @@ test('missing DBOS tables stay missing with migration disabled and later launch 
 
 test('newer, absent, and empty schema versions reject before DBOS initialization', async () => {
   const newer = await server.database(); migrate(newer);
-  await query(newer, "INSERT INTO engine.schema_version (version, name) VALUES (3, 'x')");
-  await assert.rejects(startEngine({ databaseUrl: newer.url('engine_runtime') }), { message: 'schema version 3 does not match the version this build expects, 1; run the migration command first' });
+  await query(newer, "INSERT INTO engine.schema_version (version, name) VALUES (900, 'x')");
+  await assert.rejects(startEngine({ databaseUrl: newer.url('engine_runtime') }), { message: `schema version 900 does not match the version this build expects, ${defaultVersion}; run the migration command first` });
   assert.equal(DBOS.isInitialized(), false);
   const absent = await server.database();
-  await assert.rejects(startEngine({ databaseUrl: absent.url('engine_runtime') }), { message: 'schema version none does not match the version this build expects, 1; run the migration command first' });
+  await assert.rejects(startEngine({ databaseUrl: absent.url('engine_runtime') }), { message: `schema version none does not match the version this build expects, ${defaultVersion}; run the migration command first` });
   assert.equal(DBOS.isInitialized(), false);
   const empty = await server.database(); migrate(empty);
   await query(empty, 'DELETE FROM engine.schema_version');
-  await assert.rejects(startEngine({ databaseUrl: empty.url('engine_runtime') }), { message: 'schema version none does not match the version this build expects, 1; run the migration command first' });
+  await assert.rejects(startEngine({ databaseUrl: empty.url('engine_runtime') }), { message: `schema version none does not match the version this build expects, ${defaultVersion}; run the migration command first` });
   assert.equal(DBOS.isInitialized(), false);
 });
 

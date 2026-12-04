@@ -12,6 +12,8 @@ import { DBOS } from '@dbos-inc/dbos-sdk';
 const cli = fileURLToPath(new URL('../../src/cli/migrate.ts', import.meta.url));
 const migrations = fileURLToPath(new URL('../../migrations/', import.meta.url));
 const fixtures = fileURLToPath(new URL('../fixtures/migrations/', import.meta.url));
+const defaultRows = readdirSync(migrations).filter(name => /^\d{4}_.+\.sql$/.test(name)).sort().map(name => [Number(name.slice(0, 4)), name]);
+const defaultVersion = defaultRows.at(-1)![0];
 let server: Server;
 const dirs: string[] = [];
 before(async () => { server = await startPostgres(); });
@@ -38,18 +40,19 @@ test('first migration and repeated command retain DBOS and version rows', async 
   const db = await server.database();
   const first = command(db);
   assert.equal(first.status, 0, first.stderr);
-  assert.equal(first.stdout.trimEnd().split('\n').at(-1), 'schema version 1');
+  assert.equal(first.stdout.trimEnd().split('\n').at(-1), `schema version ${defaultVersion}`);
   const tables = await query(db, "SELECT schemaname, tablename, tableowner FROM pg_tables WHERE schemaname IN ('dbos', 'engine') ORDER BY schemaname, tablename");
   assert.equal(tables.filter(row => row.schemaname === 'dbos').length, 14);
   assert.ok(tables.filter(row => row.schemaname === 'dbos').every(row => row.tableowner === 'engine_migrate'));
-  assert.deepEqual(tables.filter(row => row.schemaname === 'engine').map(row => row.tablename), ['schema_version']);
-  const versions = await query(db, 'SELECT version, name, applied_at FROM engine.schema_version');
-  assert.equal(versions.length, 1);
-  assert.deepEqual([versions[0].version, versions[0].name], [1, '0001_schemas_and_grants.sql']);
+  assert.ok(tables.filter(row => row.schemaname === 'engine').some(row => row.tablename === 'schema_version'));
+  assert.ok(tables.filter(row => row.schemaname === 'engine').every(row => row.tableowner === 'engine_migrate'));
+  const versions = await query(db, 'SELECT version, name, applied_at FROM engine.schema_version ORDER BY version');
+  assert.equal(versions.length, defaultRows.length);
+  assert.deepEqual(versions.map(row => [row.version, row.name]), defaultRows);
   const second = command(db);
   assert.equal(second.status, 0, second.stderr);
-  assert.equal(second.stdout.trimEnd().split('\n').at(-1), 'schema version 1');
-  assert.deepEqual(await query(db, 'SELECT version, name, applied_at FROM engine.schema_version'), versions);
+  assert.equal(second.stdout.trimEnd().split('\n').at(-1), `schema version ${defaultVersion}`);
+  assert.deepEqual(await query(db, 'SELECT version, name, applied_at FROM engine.schema_version ORDER BY version'), versions);
   assert.deepEqual(await query(db, "SELECT schemaname, tablename, tableowner FROM pg_tables WHERE schemaname IN ('dbos', 'engine') ORDER BY schemaname, tablename"), tables);
 });
 
@@ -58,16 +61,16 @@ test('later migration gets default backup read and newer database is refused', a
   const dir = combined('good');
   const first = command(db, dir);
   assert.equal(first.status, 0, first.stderr);
-  assert.equal(first.stdout.trimEnd().split('\n').at(-1), 'schema version 2');
+  assert.equal(first.stdout.trimEnd().split('\n').at(-1), 'schema version 900');
   const backup = db.client('engine_backup');
   await backup.connect();
   try { assert.equal((await backup.query('SELECT count(*) AS n FROM engine.later_table')).rows[0].n, '0'); }
   finally { await backup.end(); }
   const second = command(db);
   assert.equal(second.status, 1);
-  assert.equal(second.stderr, "database schema version 2 is newer than this build's migrations, 1\n");
+  assert.equal(second.stderr, `database schema version 900 is newer than this build's migrations, ${defaultVersion}\n`);
   assert.equal(second.stdout, '');
-  assert.deepEqual((await query(db, 'SELECT version FROM engine.schema_version ORDER BY version')).map(row => row.version), [1, 2]);
+  assert.deepEqual((await query(db, 'SELECT version FROM engine.schema_version ORDER BY version')).map(row => row.version), [...defaultRows.map(row => row[0]), 900]);
 });
 
 test('failed file rolls back with its version and start refuses it', async () => {
@@ -75,12 +78,12 @@ test('failed file rolls back with its version and start refuses it', async () =>
   const dir = combined('broken');
   const result = command(db, dir);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /0002_broken\.sql/);
+  assert.match(result.stderr, /0900_broken\.sql/);
   assert.match(result.stderr, /division by zero/);
-  assert.equal(result.stdout.trimEnd().split('\n').at(-1), 'schema version 1');
-  assert.deepEqual((await query(db, 'SELECT version FROM engine.schema_version')).map(row => row.version), [1]);
+  assert.equal(result.stdout.trimEnd().split('\n').at(-1), `schema version ${defaultVersion}`);
+  assert.deepEqual((await query(db, 'SELECT version FROM engine.schema_version ORDER BY version')).map(row => row.version), defaultRows.map(row => row[0]));
   assert.equal((await query(db, "SELECT to_regclass('engine.half_made') AS t"))[0].t, null);
-  await assert.rejects(startEngine({ databaseUrl: db.url('engine_runtime'), migrationsDir: dir }), { message: 'schema version 1 does not match the version this build expects, 2; run the migration command first' });
+  await assert.rejects(startEngine({ databaseUrl: db.url('engine_runtime'), migrationsDir: dir }), { message: `schema version ${defaultVersion} does not match the version this build expects, 900; run the migration command first` });
   assert.equal(DBOS.isInitialized(), false);
 });
 
@@ -89,8 +92,8 @@ test('credential without a trailing newline connects with the whole password', a
   writeFileSync(path.join(db.credentialsDir, 'engine-migrate-password'), db.password('engine_migrate'));
   const result = command(db);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trimEnd().split('\n').at(-1), 'schema version 1');
-  assert.deepEqual((await query(db, 'SELECT version, name FROM engine.schema_version')).map(row => [row.version, row.name]), [[1, '0001_schemas_and_grants.sql']]);
+  assert.equal(result.stdout.trimEnd().split('\n').at(-1), `schema version ${defaultVersion}`);
+  assert.deepEqual((await query(db, 'SELECT version, name FROM engine.schema_version ORDER BY version')).map(row => [row.version, row.name]), defaultRows);
 });
 
 test('failed version recording rolls back the whole migration file', async () => {
@@ -98,9 +101,9 @@ test('failed version recording rolls back the whole migration file', async () =>
   const dir = combined('record-conflict');
   const result = command(db, dir);
   assert.equal(result.status, 1);
-  assert.equal(result.stderr, 'migration 0002_record_conflict.sql failed: duplicate key value violates unique constraint "schema_version_pkey"\n');
-  assert.equal(result.stdout.trimEnd().split('\n').at(-1), 'schema version 1');
-  assert.deepEqual((await query(db, 'SELECT version, name FROM engine.schema_version')).map(row => [row.version, row.name]), [[1, '0001_schemas_and_grants.sql']]);
+  assert.equal(result.stderr, 'migration 0900_record_conflict.sql failed: duplicate key value violates unique constraint "schema_version_pkey"\n');
+  assert.equal(result.stdout.trimEnd().split('\n').at(-1), `schema version ${defaultVersion}`);
+  assert.deepEqual((await query(db, 'SELECT version, name FROM engine.schema_version ORDER BY version')).map(row => [row.version, row.name]), defaultRows);
   assert.equal((await query(db, "SELECT to_regclass('engine.record_conflict') AS t"))[0].t, null);
 });
 
@@ -109,8 +112,8 @@ test('stray file beside a numbered migration is ignored', async () => {
   const dir = combined('stray');
   const result = command(db, dir);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trimEnd().split('\n').at(-1), 'schema version 1');
-  assert.deepEqual((await query(db, 'SELECT version, name FROM engine.schema_version')).map(row => [row.version, row.name]), [[1, '0001_schemas_and_grants.sql']]);
+  assert.equal(result.stdout.trimEnd().split('\n').at(-1), `schema version ${defaultVersion}`);
+  assert.deepEqual((await query(db, 'SELECT version, name FROM engine.schema_version ORDER BY version')).map(row => [row.version, row.name]), defaultRows);
 });
 
 test('wrong migration password is reported without disclosing either password', async () => {
