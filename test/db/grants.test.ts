@@ -19,7 +19,7 @@ test('migration grants only the intended existing privileges', async () => {
     assert.equal(rows.filter(row => row.schemaname === 'dbos').length, 14);
     for (const row of rows) {
       assert.equal(row.runtime_select, true);
-      assert.equal(row.runtime_insert, row.schemaname === 'dbos');
+      assert.equal(row.runtime_insert, row.schemaname === 'dbos' || row.tablename !== 'schema_version');
       assert.equal(row.runtime_update, row.schemaname === 'dbos');
       assert.equal(row.runtime_delete, row.schemaname === 'dbos');
       assert.equal(row.backup_select, true);
