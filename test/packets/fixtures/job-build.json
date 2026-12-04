@@ -1,0 +1,16 @@
+{
+  "id": "9f5a42ca-4e8b-4b50-9d84-c0cb3344794c",
+  "type": "job",
+  "version": 1,
+  "provenance": { "source_agent": "planner", "evidence": [] },
+  "happened_at": "2026-12-04T02:40:00Z",
+  "recorded_at": "2026-12-04T02:40:01Z",
+  "kind": "build",
+  "role": "builder",
+  "objective": "build the job, answer and receipt packets",
+  "inputs": [{ "path": "docs/packets.md", "commit": "4c1f0e9a7b2d38e5f6a1c0b9d8e7f6a5b4c3d2e1" }],
+  "acceptance_criteria": ["every TEST CASES bullet passes"],
+  "depends_on": ["ee7908f1-643a-4987-9f12-8e273ccf319d"],
+  "limits": { "time_seconds": 3600, "tokens": 2000000, "cost_usd": 20 },
+  "spec": { "path": "docs/packets.md", "commit": "4c1f0e9a7b2d38e5f6a1c0b9d8e7f6a5b4c3d2e1" }
+}

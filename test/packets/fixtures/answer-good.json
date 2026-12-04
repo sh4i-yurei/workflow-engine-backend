@@ -1,0 +1,15 @@
+{
+  "id": "c95733f5-ff58-42d3-aa64-e4107ae20615",
+  "type": "answer",
+  "version": 1,
+  "provenance": { "source_agent": "worker", "evidence": [] },
+  "happened_at": "2026-12-01T17:36:00Z",
+  "recorded_at": "2026-12-01T17:36:01Z",
+  "job_id": "9f5a42ca-4e8b-4b50-9d84-c0cb3344794c",
+  "outcome": "TASK_STATE_COMPLETED",
+  "stop_reason": "end_turn",
+  "summary": "the agent ended its turn (end_turn)",
+  "artifacts": [],
+  "routing": { "worker": "claude", "model": "opus", "effort": "medium", "tokens": 95530, "cost_usd": 0.1796528 },
+  "discovered": []
+}

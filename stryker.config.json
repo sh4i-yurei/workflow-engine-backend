@@ -3,5 +3,7 @@
   "testRunner": "command",
   "commandRunner": { "command": "node --test" },
   "mutate": ["src/**/*.ts"],
+  "concurrency": 3,
+  "timeoutMS": 60000,
   "reporters": ["clear-text", "json"]
 }
