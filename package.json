@@ -1,0 +1,26 @@
+{
+  "name": "workflow-engine-backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0 <23"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --strict --noEmit -p tsconfig.json",
+    "mutate": "stryker run"
+  },
+  "dependencies": {
+    "@dbos-inc/dbos-sdk": "5.7.0",
+    "ajv": "8.20.0",
+    "pg": "8.23.1",
+    "typebox": "1.4.7"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "typescript": "6.0.3"
+  }
+}
