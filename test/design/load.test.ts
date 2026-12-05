@@ -82,6 +82,7 @@ test('skips resolve job, commit, fact and run subjects', async () => {
     [f=>{delete f.jobs[0]!.spec;},[[1,'d','d']],0],
     [f=>{f.facts[0]!.runs[0]!.machine='box-c';},[[7,'d','f1'],[7,'b','f1']],0],
     [f=>{f.facts.splice(1,0,{...f.facts[1]!,key:'t0',buildItem:'B0',runs:structuredClone(f.facts[0]!.runs)});f.facts[2]!.standIn='t0';},[[8,'b','t1']],0],
+    [f=>{f.facts.splice(1,0,{...f.facts[1]!,key:'t0',buildItem:'B0',runs:structuredClone(f.facts[0]!.runs)});f.facts[2]!.standIn='t0';f.facts[2]!.runs=structuredClone(f.facts[0]!.runs);},[[8,'b','t1']],0],
   ];
   for (const [change, skips, standing] of cases) { const file=fixture();change(file);for(const [rule,job,subject] of skips)file.skips.push(skip(rule,job,subject)); const {report,db}=await run(file);assert.equal(report.settled,standing===0);assert.equal(report.refusals.length,standing);assert.deepEqual(report.skipped.map(s=>[s.rule,s.jobKey,s.subjectKey,s.reason,s.approver]),skips.map(([rule,job,subject])=>[rule,job,subject,'accepted for the test','tester'])); if(skips[0]![0]===7 || skips[0]![0]===8){ const rows=await query<{rule:number;subject:string}>(db,'SELECT rule, subject FROM engine.gate_skips ORDER BY rule');const expectedSubject=skips[0]![0]===8?report.ids.t1:(await query<{id:string}>(db,`SELECT id FROM engine.fact_runs WHERE fact_id = '${report.ids.f1}' ORDER BY seq DESC LIMIT 1`))[0]!.id;assert.deepEqual(rows.map(r=>[r.rule,r.subject]),skips.map(([rule])=>[rule,expectedSubject])); } }
 });

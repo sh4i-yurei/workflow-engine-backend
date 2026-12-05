@@ -56,7 +56,7 @@ export function checkDesignFile(value: unknown): { ok: true; value: DesignFileTy
     const fromExists = jobKeys.has(link.from), toExists = jobKeys.has(link.to);
     if (!fromExists) reasons.push(`/links/${i}/from ${link.from} is not a job in the file`);
     if (!toExists) reasons.push(`/links/${i}/to ${link.to} is not a job in the file`);
-    if (fromExists && toExists && link.from === link.to) reasons.push(`/links/${i} links job ${link.from} to itself`);
+    if (fromExists && link.from === link.to) reasons.push(`/links/${i} links job ${link.from} to itself`);
   }
   const seenFacts = new Set<string>();
   for (const [i, fact] of value.facts.entries()) {

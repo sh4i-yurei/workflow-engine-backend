@@ -36,7 +36,7 @@ async function start(): Promise<void> {
 async function load(file: string): Promise<void> {
   try {
     let source: string;
-    try { source = readFileSync(file, 'utf8'); }
+    try { source = readFileSync(file).toString(); }
     catch (error) { throw new InputError(`cannot read ${file}: ${(error as NodeJS.ErrnoException).code}`); }
     let parsed: unknown;
     try { parsed = JSON.parse(source); }

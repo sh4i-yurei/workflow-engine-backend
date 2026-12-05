@@ -41,7 +41,6 @@ export async function loadDesign(tx: Transaction, file: DesignFileType): Promise
   }
   for (const skip of file.skips) {
     const subject = skip.rule === 2 ? skip.subject
-      : skip.rule === 1 || skip.rule === 3 || skip.rule === 4 ? ids[skip.subject]!
       : skip.rule === 8 ? ids[skip.subject]!
       : lastRuns.get(skip.subject) ?? ids[skip.subject]!;
     await recordSkip(tx, { designJob: ids[file.design]!, rule: skip.rule as Rule, job: ids[skip.job]!, subject, reason: skip.reason, approver: skip.approver });

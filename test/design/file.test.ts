@@ -79,3 +79,37 @@ test('gate and link concerns remain loadable', () => {
   const loop = fixture(); loop.links.push({ from: 'd', to: 'b', kind: 'blocks' });
   for (const file of [chain, noRun, wrongMachine, loop]) assert.deepEqual(checkDesignFile(file), { ok: true, value: file });
 });
+
+test('every allowed value of each enumeration loads', () => {
+  const file = fixture();
+  file.jobs[2]!.state = 'running'; file.jobs[1]!.state = 'checking';
+  file.links[0]!.kind = 'note only'; file.links[1]!.kind = 'blocks';
+  file.facts[0]!.runs.push({ machine: 'box-a', command: 'node probe.cjs', output: 'bad', exitCode: 1, result: 'failed' });
+  for (const evidence of ['source read', 'documentation lookup', 'machine check'] as const) {
+    const other = fixture(); other.facts[0]!.type = 'other'; other.facts[0]!.evidence = evidence;
+    assert.deepEqual(checkDesignFile(other), { ok: true, value: other });
+  }
+  assert.deepEqual(checkDesignFile(file), { ok: true, value: file });
+  const open = fixture(); open.jobs[3]!.state = 'open'; open.links[1]!.kind = 'part of';
+  assert.equal(checkDesignFile(open).ok, true);
+});
+
+test('repeated machines and unknown properties are refused', () => {
+  const twice = fixture(); twice.jobs[3]!.runsOn = ['box-a', 'box-a'];
+  assert.deepEqual(reasons(twice), ['/jobs/3/runsOn must NOT have duplicate items (items ## 1 and 0 are identical)']);
+  const targets: Array<[string, (f: ReturnType<typeof fixture>) => Record<string, unknown>]> = [
+    ['/jobs/0', f => f.jobs[0]!], ['/jobs/0/spec', f => f.jobs[0]!.spec!], ['/links/0', f => f.links[0]!],
+    ['/facts/0', f => f.facts[0]!], ['/facts/0/runs/0', f => f.facts[0]!.runs[0]!],
+  ];
+  for (const [path, pick] of targets) {
+    const file = fixture(); pick(file)['extra'] = 1;
+    assert.deepEqual(reasons(file), [`${path} must NOT have additional properties`]);
+  }
+  const skipped = fixture(); skipped.skips.push({ ...skip(3, 'q', 'q'), extra: 1 } as never);
+  assert.deepEqual(reasons(skipped), ['/skips/0 must NOT have additional properties']);
+});
+
+test('a fact that is not a behaviour fact may cite any evidence', () => {
+  const file = fixture(); file.facts[0]!.type = 'other'; file.facts[0]!.evidence = 'source read';
+  assert.equal(checkDesignFile(file).ok, true);
+});
