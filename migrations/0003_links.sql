@@ -1,0 +1,2 @@
+CREATE TABLE engine.links (id uuid PRIMARY KEY DEFAULT uuidv7(), from_job uuid NOT NULL REFERENCES engine.jobs (id), to_job uuid NOT NULL REFERENCES engine.jobs (id), kind text NOT NULL CHECK (kind IN ('blocks', 'part of', 'note only')), created_at timestamptz NOT NULL DEFAULT now(), CHECK (from_job <> to_job), UNIQUE (from_job, to_job, kind));
+GRANT SELECT, INSERT ON engine.links TO engine_runtime;
