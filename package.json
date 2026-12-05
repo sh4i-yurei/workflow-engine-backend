@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "@types/node": "22.20.7",
     "@types/pg": "8.23.1",
     "typescript": "6.0.3"
