@@ -1,0 +1,5 @@
+CREATE TABLE engine.job_specs (job_id uuid NOT NULL REFERENCES engine.jobs (id), seq integer NOT NULL CHECK (seq > 0), path text NOT NULL CHECK (path <> ''), commit text NOT NULL CHECK (commit ~ '^[0-9a-f]{7,40}$'), recorded_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (job_id, seq));
+CREATE TABLE engine.job_runs_on (job_id uuid NOT NULL REFERENCES engine.jobs (id), machine text NOT NULL CHECK (machine ~ '^[a-z0-9][a-z0-9-]*$'), PRIMARY KEY (job_id, machine));
+CREATE TABLE engine.job_facts (job_id uuid NOT NULL REFERENCES engine.jobs (id), fact_id uuid NOT NULL REFERENCES engine.facts (id), PRIMARY KEY (job_id, fact_id));
+CREATE TABLE engine.gate_skips (id uuid PRIMARY KEY DEFAULT uuidv7(), design_job uuid NOT NULL REFERENCES engine.jobs (id), rule integer NOT NULL CHECK (rule BETWEEN 1 AND 8), job_id uuid NOT NULL REFERENCES engine.jobs (id), subject text NOT NULL CHECK (subject <> ''), reason text NOT NULL CHECK (reason <> ''), approver text NOT NULL CHECK (approver <> ''), recorded_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT ON engine.job_specs, engine.job_runs_on, engine.job_facts, engine.gate_skips TO engine_runtime;
