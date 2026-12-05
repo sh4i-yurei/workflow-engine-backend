@@ -1,0 +1,7 @@
+# Equivalent mutants confirmed by a scoped local Stryker run.
+- mutant: src/gate/spec.ts#LogicalOperator@20:11-20:44~9b111bfe2c8e20f6
+  reason: marked sets a token's tokens field only to an array, so whenever the field exists it is truthy, and "'tokens' in token || token.tokens" walks exactly the same tokens as the original.
+- mutant: src/gate/spec.ts#LogicalOperator@21:11-21:42~ef34c742c57544d4
+  reason: marked sets a list token's items field only to an array, so whenever the field exists it is truthy, and "'items' in token || token.items" walks exactly the same items as the original.
+- mutant: src/gate/spec.ts#ArithmeticOperator@37:32-37:63~cf93f8ed3f5cabe9
+  reason: the extra start positions past the end of the haystack compare words with undefined, which never equals a word, so the search returns the same answer and only does more work.
