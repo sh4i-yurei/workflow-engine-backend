@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "tap",
-  "tap": { "testFiles": ["test/**/*.test.ts"] },
+  "tap": { "testFiles": ["test/**/*.test.ts"], "nodeArgs": ["--test-reporter=tap", "-r", "{{hookFile}}", "-r", "./test/stryker/parent.cjs"] },
   "coverageAnalysis": "perTest",
   "dryRunTimeoutMinutes": 30,
   "mutate": ["src/**/*.ts"],
