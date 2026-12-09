@@ -113,3 +113,10 @@ test('a fact that is not a behaviour fact may cite any evidence', () => {
   const file = fixture(); file.facts[0]!.type = 'other'; file.facts[0]!.evidence = 'source read';
   assert.equal(checkDesignFile(file).ok, true);
 });
+
+test('a machine name that breaks the pattern is refused', () => {
+  for (const name of ['Box-a', '-box', 'box_a']) {
+    const design = fixture(); design.jobs[0]!.runsOn = [name];
+    assert.deepEqual(reasons(design), ['/jobs/0/runsOn/0 must match pattern "^[a-z0-9][a-z0-9-]*$"']);
+  }
+});

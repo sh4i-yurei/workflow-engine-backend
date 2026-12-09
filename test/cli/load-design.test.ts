@@ -42,3 +42,11 @@ test('invalid files fail before environment or OpenBao requests',async()=>{const
 test('file input errors and usage are exact',()=>{const missing=path.join(directory(),'missing.json');const absent=child(['load-design',missing],bare());assert.equal(absent.status,2);assert.equal(absent.stdout,'');assert.equal(absent.stderr,`cannot read ${missing}: ENOENT\n`);const bad=path.join(directory(),'bad.json');writeFileSync(bad,'{');const parsed=child(['load-design',bad],bare());assert.equal(parsed.status,2);assert.equal(parsed.stderr,`${bad} is not JSON\n`);for(const args of [['load-design'],['load-design','a.json','b.json'],['start']]){const result=child(args,bare());assert.equal(result.status,2);assert.equal(result.stdout,'');assert.equal(result.stderr,'usage: engine [load-design <file>]\n');}});
 test('missing database setting and refused OpenBao sign-in',async()=>{const {db,role,env}=await setup();const name=file(fixture());const missing={...env};delete missing.ENGINE_DATABASE_HOST;const input=child(['load-design',name],missing);assert.equal(input.status,2);assert.equal(input.stdout,'');assert.equal(input.stderr,'ENGINE_DATABASE_HOST is not set\n');noSecrets(input.stdout+input.stderr,db,role.roleId,role.secretId);await bao.destroySecretId(role.name,role.accessor);const refused=child(['load-design',name],{...env,ENGINE_DATABASE_PORT:'1'});assert.equal(refused.status,1);assert.equal(refused.stdout,'');assert.equal(refused.stderr,'load-design failed: OpenBao refused the sign-in: HTTP 400, invalid role or secret ID\n');noSecrets(refused.stdout+refused.stderr,db,role.roleId,role.secretId);});
 test('several reasons are printed one per line',()=>{const design=fixture();design.design='zz';design.jobs[1]!.reason='late';const result=child(['load-design',file(design)],bare());assert.equal(result.status,2);assert.equal(result.stdout,'');assert.equal(result.stderr,'/design zz is not a job in the file\n/jobs/1/reason must be absent unless the state is dropped\n');});
+test('two arguments that do not start with load-design print usage', () => {
+  for (const args of [['start', 'a.json'], ['other', 'b.json']]) {
+    const result = child(args, bare());
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, 'usage: engine [load-design <file>]\n');
+  }
+});
