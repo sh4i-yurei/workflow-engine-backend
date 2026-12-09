@@ -32,13 +32,13 @@ export async function readyJobs(tx: Transaction, owner: Owner): Promise<string[]
   return result.rows.map(row => row.id);
 }
 
-export async function claimJob(tx: Transaction, owner: Owner): Promise<{ jobId: string; attemptId: string } | null> {
+export async function claimJob(tx: Transaction, owner: Owner, kinds?: ReadonlySet<string>): Promise<{ jobId: string; attemptId: string } | null> {
   await tx.query("SELECT pg_advisory_xact_lock('engine.job_touches'::regclass::oid::bigint)", []);
   const { owner: who, of } = owner as { owner: string; of?: string };
-  const held = await tx.query<{ id: string }>("SELECT j.id FROM engine.jobs j JOIN engine.job_owners o ON o.job_id = j.id WHERE o.owner = $1 AND o.owner_of IS NOT DISTINCT FROM $2 AND (SELECT h.state FROM engine.job_history h WHERE h.job_id = j.id ORDER BY h.seq DESC LIMIT 1) = 'open' FOR UPDATE OF j SKIP LOCKED", [who, of]);
-  const heldIds = new Set(held.rows.map(row => row.id));
+  const held = await tx.query<{ id: string; kind: string }>("SELECT j.id, j.kind FROM engine.jobs j JOIN engine.job_owners o ON o.job_id = j.id WHERE o.owner = $1 AND o.owner_of IS NOT DISTINCT FROM $2 AND (SELECT h.state FROM engine.job_history h WHERE h.job_id = j.id ORDER BY h.seq DESC LIMIT 1) = 'open' FOR UPDATE OF j SKIP LOCKED", [who, of]);
+  const heldKinds = new Map(held.rows.map(row => [row.id, row.kind]));
   const candidates = await readyJobs(tx, owner);
-  const id = candidates.find(candidate => heldIds.has(candidate));
+  const id = candidates.find(candidate => heldKinds.has(candidate) && (kinds === undefined || kinds.has(heldKinds.get(candidate)!)));
   if (id === undefined) return null;
   const moved = await moveJob(tx, id, 'running');
   return { jobId: id, attemptId: moved.attemptId as string };

@@ -1,0 +1,20 @@
+{
+  "kinds": {
+    "build": { "role": "builder", "worker": "codex", "laptopMutation": false, "needsMe": true },
+    "edit": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": true },
+    "review": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "check": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "answer": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "decision": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": true },
+    "incident": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "change": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "draft": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "recovery": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "research": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false },
+    "design": { "role": "seat", "worker": "claude", "laptopMutation": false, "needsMe": false }
+  },
+  "roles": { "builder": { "perOwner": 2 }, "local model": { "total": 1 } },
+  "workers": { "codex": { "total": 4 } },
+  "laptopMutationRuns": 1,
+  "preferOthersAt": 5
+}
